@@ -12,6 +12,7 @@ const navigationStorage = createMMKV({ id: 'insiit.notifications' });
 const settingsStorage = createMMKV({ id: 'insiit.settings' });
 const PENDING_EVENT_KEY = 'pending_push_event_id';
 const EVENT_REMINDERS_KEY = 'event_reminders_enabled';
+/** Set only when the user explicitly turns the Settings switch off. */
 const EVENT_REMINDERS_USER_OFF_KEY = 'event_reminders_user_off';
 
 export function setPendingPushEvent(eventId: string): void {
@@ -34,12 +35,7 @@ async function getDeviceId(): Promise<string> {
 }
 
 export function isEventRemindersUserOff(): boolean {
-    // Older app versions only stored EVENT_REMINDERS_KEY. Preserve an existing
-    // opt-out even when the newer explicit marker has not been written yet.
-    return (
-        settingsStorage.getBoolean(EVENT_REMINDERS_USER_OFF_KEY) === true ||
-        settingsStorage.getBoolean(EVENT_REMINDERS_KEY) === false
-    );
+    return settingsStorage.getBoolean(EVENT_REMINDERS_USER_OFF_KEY) === true;
 }
 
 export function getEffectiveRemindersEnabled(): boolean {
@@ -63,18 +59,27 @@ export function autoEnableRemindersIfAllowed(): void {
     settingsStorage.set(EVENT_REMINDERS_KEY, true);
 }
 
+/**
+ * Request OS notification permission when possible, then register the FCM token.
+ * Covers both 10-min event reminders and announcement broadcasts (same reminders_enabled flag).
+ * Call immediately when Home is shown after @iitgn.ac.in login.
+ */
 export async function registerPushDevice(): Promise<'registered' | 'denied' | 'unsupported'> {
     if (Platform.OS !== 'ios' && Platform.OS !== 'android') return 'unsupported';
 
+    // Create / update the Android channel before the dialog so the system UI is ready.
     if (Platform.OS === 'android') {
         await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
             name: 'Events & Announcements',
-            description: 'Campus events (10 min before) and announcements',
+            description: 'Campus events (10 min before) and new announcements',
             importance: Notifications.AndroidImportance.HIGH,
+            vibrationPattern: [0, 250, 250, 250],
+            lightColor: '#4063F6',
         });
     }
 
     let permission = await Notifications.getPermissionsAsync();
+    // Instant system dialog whenever OS still allows it (first install, reinstall, or never decided).
     if (permission.status !== 'granted' && permission.canAskAgain) {
         permission = await Notifications.requestPermissionsAsync();
         navigationStorage.set('notification_permission_asked', true);

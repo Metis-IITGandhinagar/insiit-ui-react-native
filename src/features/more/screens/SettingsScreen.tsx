@@ -191,7 +191,7 @@ const SettingsScreen = () => {
                             <View style={{ flex: 1 }}>
                                 <Text style={styles.rowTitle}>Event reminders</Text>
                                 <Text style={styles.rowSubtitle}>
-                                    Get notified 10 min before events
+                                    Campus events (10 min before) and new announcements
                                 </Text>
                             </View>
                         </View>

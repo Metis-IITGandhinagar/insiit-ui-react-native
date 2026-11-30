@@ -29,7 +29,7 @@ import { AdminDashboardScreen } from "@/features/admin/screens/AdminDashboardScr
 import { AnnouncementManagementScreen } from "@/features/admin/screens/AnnouncementManagementScreen";
 import { MessMenuManagementScreen } from "@/features/admin/screens/MessMenuManagementScreen";
 import { UserManagementScreen } from "@/features/admin/screens/UserManagementScreen";
-import {AdminEventsApprovalScreen} from "@/features/admin/screens/AdminEventsApprovalScreen";
+import { AdminEventsApprovalScreen } from "@/features/admin/screens/AdminEventsApprovalScreen";
 import NotificationsScreen from "@/features/notifications/screens/NotificationsScreen";
 import * as Notifications from 'expo-notifications';
 import { setPendingPushEvent } from '@/features/notifications/services/pushRegistrationService';
@@ -41,6 +41,13 @@ export default function RootNavigator() {
     const { colors, isDark, typography } = useTheme();
     const navigationRef = useRef<any>(null);
     const pendingEventRedirect = useRef(false);
+    const data = notification.request.content.data;
+    const announcementId = data?.announcement_id ?? data?.announcementId;
+    if (data?.kind === 'announcement' || announcementId !== undefined) {
+        navigationRef.current?.navigate('Announcements');
+        Notifications.clearLastNotificationResponse();
+        return;
+    }
 
     useEffect(() => {
         void import('@/features/notifications/services/notificationService')
