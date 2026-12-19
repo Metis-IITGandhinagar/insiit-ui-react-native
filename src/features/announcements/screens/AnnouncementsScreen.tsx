@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
     ActivityIndicator,
     Image,
@@ -10,6 +10,7 @@ import {
     View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRoute, type RouteProp } from '@react-navigation/native';
 import { Megaphone } from 'lucide-react-native';
 
 import { useTheme } from '@/core/theme';
@@ -18,6 +19,7 @@ import { resolveBackendAsset } from '@/core/api/apiClient';
 import OfflineNotice from '@/shared/components/OfflineNotice';
 import { notificationService } from '../../notifications/services/notificationService';
 import { useAnnouncements } from '../hooks/useAnnouncements';
+import type { RootStackParamList } from '@/core/navigation/types';
 
 export default function AnnouncementsScreen() {
     const theme = useTheme();
@@ -25,6 +27,25 @@ export default function AnnouncementsScreen() {
     const styles = getStyles(theme);
     const { announcements, loading, refreshing, error, usingCachedData, lastUpdatedAt, refresh } =
         useAnnouncements();
+    const route = useRoute<RouteProp<RootStackParamList, 'Announcements'>>();
+    const targetId = route.params?.announcementId;
+    const scrollRef = useRef<ScrollView>(null);
+    const cardOffsets = useRef<Record<string, number>>({});
+    const [highlightedId, setHighlightedId] = useState<string | undefined>(undefined);
+    const scrolledFor = useRef<string | undefined>(undefined);
+
+    // Opened from a notification: bring that announcement into view once its card is laid out.
+    const scrollToTarget = () => {
+        if (!targetId || scrolledFor.current === targetId) return;
+        const y = cardOffsets.current[targetId];
+        if (y === undefined) return;
+        scrolledFor.current = targetId;
+        setHighlightedId(targetId);
+        scrollRef.current?.scrollTo({ y: Math.max(0, y - 12), animated: true });
+    };
+    // Also covers a second notification tapped while this screen is already open.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    useEffect(scrollToTarget, [targetId, announcements]);
 
     useEffect(() => {
         for (const announcement of announcements) {
@@ -40,6 +61,7 @@ export default function AnnouncementsScreen() {
             />
             <SafeAreaView style={styles.container} edges={["left", "right"]}>
                 <ScrollView
+                    ref={scrollRef}
                     contentContainerStyle={styles.content}
                     showsVerticalScrollIndicator={false}
                     refreshControl={
@@ -71,7 +93,17 @@ export default function AnnouncementsScreen() {
                         </View>
                     ) : (
                         announcements.map((announcement) => (
-                            <View key={announcement.id} style={styles.card}>
+                            <View
+                                key={announcement.id}
+                                style={[
+                                    styles.card,
+                                    highlightedId === String(announcement.id) && styles.cardHighlighted,
+                                ]}
+                                onLayout={(e) => {
+                                    cardOffsets.current[String(announcement.id)] = e.nativeEvent.layout.y;
+                                    if (String(announcement.id) === targetId) scrollToTarget();
+                                }}
+                            >
                                 {!!announcement.img_url && (
                                     <Image
                                         source={{ uri: resolveBackendAsset(announcement.img_url) }}
@@ -140,6 +172,10 @@ const getStyles = ({ colors, spacing, radius }: any) => StyleSheet.create({
         borderColor: colors.border,
         padding: spacing.lg,
         overflow: 'hidden',
+    },
+    cardHighlighted: {
+        borderColor: colors.primary,
+        borderWidth: 2,
     },
     image: {
         width: '100%',

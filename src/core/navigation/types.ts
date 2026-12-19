@@ -16,7 +16,8 @@ export type RootStackParamList = {
     CourseSearch: undefined;
     MessFeedback: undefined;
     Outlets: undefined;
-    Announcements: undefined;
+    /** `announcementId` scrolls to and highlights that announcement (e.g. from a push). */
+    Announcements: { announcementId?: string } | undefined;
     LostFound: undefined;
     Cabshare: undefined;
     BuySell: undefined;

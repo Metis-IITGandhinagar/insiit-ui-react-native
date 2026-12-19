@@ -107,7 +107,10 @@ export default function NotificationsScreen() {
         if (notification.targetRoute === 'Events') {
             navigation.navigate('MainTabs', { tab: 'Events' });
         } else if (notification.targetRoute === 'Announcements') {
-            navigation.navigate('Announcements');
+            navigation.navigate(
+                'Announcements',
+                notification.targetId ? { announcementId: notification.targetId } : undefined
+            );
         }
     };
 

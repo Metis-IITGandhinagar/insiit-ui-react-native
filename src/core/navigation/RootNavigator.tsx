@@ -36,18 +36,21 @@ import { setPendingPushEvent } from '@/features/notifications/services/pushRegis
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/** The announcement a push points at, if it is an announcement push (see the backend's Notifier). */
+function announcementIdFrom(data: Record<string, unknown> | undefined): string | undefined {
+    if (!data) return undefined;
+    const id = data.announcement_id ?? data.announcementId;
+    if (id !== undefined && id !== null) return String(id);
+    return data.kind === 'announcement' || data.route === 'Announcements' ? '' : undefined;
+}
+
 export default function RootNavigator() {
     const { user, isGuest, loading } = useAuth();
     const { colors, isDark, typography } = useTheme();
     const navigationRef = useRef<any>(null);
     const pendingEventRedirect = useRef(false);
-    const data = notification.request.content.data;
-    const announcementId = data?.announcement_id ?? data?.announcementId;
-    if (data?.kind === 'announcement' || announcementId !== undefined) {
-        navigationRef.current?.navigate('Announcements');
-        Notifications.clearLastNotificationResponse();
-        return;
-    }
+    /** An announcement tap received while signed out ('' = the list itself). */
+    const pendingAnnouncementRedirect = useRef<string | undefined>(undefined);
 
     useEffect(() => {
         void import('@/features/notifications/services/notificationService')
@@ -61,7 +64,17 @@ export default function RootNavigator() {
         const openDestination = (notification: Notifications.Notification) => {
             const data = notification.request.content.data;
             const eventId = data?.event_id ?? data?.eventId;
-            if (eventId !== undefined && eventId !== null) {
+            const announcementId = announcementIdFrom(data);
+            if (announcementId !== undefined) {
+                if (user || isGuest) {
+                    navigationRef.current?.navigate(
+                        'Announcements',
+                        announcementId ? { announcementId } : undefined
+                    );
+                } else {
+                    pendingAnnouncementRedirect.current = announcementId;
+                }
+            } else if (eventId !== undefined && eventId !== null) {
                 setPendingPushEvent(String(eventId));
                 if (user || isGuest) {
                     navigationRef.current?.navigate('MainTabs', { tab: 'Events' });
@@ -70,8 +83,6 @@ export default function RootNavigator() {
                 }
             } else if (data?.route === 'Events') {
                 navigationRef.current?.navigate('MainTabs', { tab: 'Events' });
-            } else if (data?.route === 'Announcements') {
-                navigationRef.current?.navigate('Announcements');
             } else {
                 navigationRef.current?.navigate('Notifications');
             }
@@ -114,11 +125,26 @@ export default function RootNavigator() {
             pendingEventRedirect.current = false;
             navigationRef.current?.navigate('MainTabs', { tab: 'Events' });
         }
+        const announcementId = pendingAnnouncementRedirect.current;
+        if (announcementId !== undefined) {
+            pendingAnnouncementRedirect.current = undefined;
+            navigationRef.current?.navigate(
+                'Announcements',
+                announcementId ? { announcementId } : undefined
+            );
+        }
         // A tap received while signed out is held until the authenticated navigator exists.
         const pending = Notifications.getLastNotificationResponse();
         if (pending?.notification) {
             const data = pending.notification.request.content.data;
-            if (data?.event_id !== undefined) {
+            const pendingAnnouncementId = announcementIdFrom(data);
+            if (pendingAnnouncementId !== undefined) {
+                navigationRef.current?.navigate(
+                    'Announcements',
+                    pendingAnnouncementId ? { announcementId: pendingAnnouncementId } : undefined
+                );
+                Notifications.clearLastNotificationResponse();
+            } else if (data?.event_id !== undefined) {
                 setPendingPushEvent(String(data.event_id));
                 navigationRef.current?.navigate('MainTabs', { tab: 'Events' });
                 Notifications.clearLastNotificationResponse();
