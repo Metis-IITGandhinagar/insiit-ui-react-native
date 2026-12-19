@@ -8,11 +8,10 @@ import {
     StyleSheet,
     ActivityIndicator,
     Alert,
-    KeyboardAvoidingView,
     Platform,
-    ScrollView,
     Image
 } from 'react-native';
+import { KeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { CalendarDays, Clock, ImagePlus, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { eventService, splitEventDateTime } from '../services/eventService';
@@ -168,10 +167,7 @@ export default function AddEventModal({ visible, event, onClose, onSuccess }: Pr
 
     return (
         <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
-            <KeyboardAvoidingView
-                style={styles.container}
-                behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            >
+            <View style={styles.container}>
                 <View style={[styles.header, { paddingTop: headerPaddingTop }]}>
                     <TouchableOpacity onPress={onClose} disabled={isSubmitting}>
                         <Text style={styles.cancelText}>Cancel</Text>
@@ -186,7 +182,7 @@ export default function AddEventModal({ visible, event, onClose, onSuccess }: Pr
                     </TouchableOpacity>
                 </View>
 
-                <ScrollView contentContainerStyle={[styles.formContainer, { paddingBottom: insets.bottom + spacing.xl }]} keyboardShouldPersistTaps="handled">
+                <KeyboardAwareScroll contentContainerStyle={[styles.formContainer, { paddingBottom: insets.bottom + spacing.xl }]} keyboardShouldPersistTaps="handled">
                     {formData.image ? (
                         <View style={styles.posterWrap}>
                             <Image source={{ uri: formData.image }} style={styles.poster} />
@@ -296,8 +292,8 @@ export default function AddEventModal({ visible, event, onClose, onSuccess }: Pr
                         value={formData.description}
                         onChangeText={(val) => handleChange('description', val)}
                     />
-                </ScrollView>
-            </KeyboardAvoidingView>
+                </KeyboardAwareScroll>
+            </View>
         </Modal>
     );
 }

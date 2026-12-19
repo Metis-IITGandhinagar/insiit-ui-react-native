@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { View, Text, TextInput, StyleSheet, FlatList, TouchableOpacity, ActivityIndicator, Alert } from 'react-native';
+import { renderKeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Check, Plus } from 'lucide-react-native';
@@ -162,6 +163,7 @@ export default function CourseSearchScreen() {
 
             <FlatList
                 data={filteredCourses}
+                renderScrollComponent={renderKeyboardAwareScroll}
                 keyExtractor={(item, index) => `${item}-${index}`}
                 contentContainerStyle={styles.listContent}
                 initialNumToRender={20}

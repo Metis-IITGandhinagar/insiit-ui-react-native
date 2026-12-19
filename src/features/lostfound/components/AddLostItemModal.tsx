@@ -4,14 +4,12 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    ScrollView,
     TextInput,
     Image,
     ActivityIndicator,
     Alert,
-    KeyboardAvoidingView,
-    Platform,
 } from "react-native";
+import { KeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import * as ImagePicker from "expo-image-picker";
 import { Ionicons } from "@expo/vector-icons";
 
@@ -149,13 +147,9 @@ const AddLostItemModal = ({
         <SheetModal
             visible={visible}
             onClose={resetAndClose}
-            avoidKeyboard={Platform.OS === "ios"}
             sheetStyle={styles.sheetCap}
         >
-            <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                style={styles.keyboardContainer}
-            >
+            <View style={styles.keyboardContainer}>
                 <View style={styles.modal}>
                     <TouchableOpacity
                         style={styles.closeButton}
@@ -169,12 +163,10 @@ const AddLostItemModal = ({
                         />
                     </TouchableOpacity>
 
-                    <ScrollView
+                    <KeyboardAwareScroll
                         style={styles.scrollView}
                         contentContainerStyle={styles.body}
                         nestedScrollEnabled={true}
-                        automaticallyAdjustKeyboardInsets={true}
-                        keyboardShouldPersistTaps="handled"
                     >
                         <Text style={styles.title}>
                             {isEditing
@@ -256,9 +248,9 @@ const AddLostItemModal = ({
                                 </Text>
                             )}
                         </TouchableOpacity>
-                    </ScrollView>
+                    </KeyboardAwareScroll>
                 </View>
-            </KeyboardAvoidingView>
+            </View>
         </SheetModal>
     );
 };

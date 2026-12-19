@@ -8,6 +8,7 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
+import { renderKeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "@react-navigation/native";
 import { ChevronRight, Search, X } from "lucide-react-native";
@@ -79,6 +80,7 @@ export default function GlobalSearchScreen() {
 
             <SectionList
                 sections={sections}
+                renderScrollComponent={renderKeyboardAwareScroll}
                 keyExtractor={(item) => item.id}
                 keyboardShouldPersistTaps="handled"
                 contentContainerStyle={styles.listContent}

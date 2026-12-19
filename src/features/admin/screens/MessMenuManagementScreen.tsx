@@ -2,13 +2,13 @@ import React, { useState, useCallback } from 'react';
 import {
     StyleSheet,
     View,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
     ActivityIndicator,
     Alert,
 } from 'react-native';
+import { KeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { Save, Utensils, Link2, CheckCircle2 } from 'lucide-react-native';
 import { useTheme } from '@core/theme';
 import { Card } from '@shared/components/Card';
@@ -199,7 +199,7 @@ export const MessMenuManagementScreen: React.FC = () => {
     return (
         <PermissionGate hasPermission={canManageMessMenu}>
             <View style={[styles.container, { backgroundColor: colors.background }]}>
-                <ScrollView contentContainerStyle={[styles.contentContainer, { padding: spacing.lg }]}>
+                <KeyboardAwareScroll contentContainerStyle={[styles.contentContainer, { padding: spacing.lg }]}>
                     <View style={styles.header}>
                         <Utensils size={24} color={colors.primary} style={styles.headerIcon} />
                         <Text style={[styles.headerTitle, { color: colors.text }]}>Update Weekly Menu</Text>
@@ -264,7 +264,7 @@ export const MessMenuManagementScreen: React.FC = () => {
                             </>
                         )}
                     </TouchableOpacity>
-                </ScrollView>
+                </KeyboardAwareScroll>
             </View>
         </PermissionGate>
     );

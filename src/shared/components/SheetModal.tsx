@@ -1,11 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
     Animated,
     Dimensions,
     Easing,
-    Keyboard,
     Modal,
-    Platform,
     Pressable,
     StyleProp,
     StyleSheet,
@@ -13,6 +11,9 @@ import {
     ViewStyle,
 } from 'react-native';
 import { BlurView } from 'expo-blur';
+import Reanimated, { useAnimatedStyle } from 'react-native-reanimated';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { SheetKeyboardContext } from './KeyboardAware';
 import { useTheme } from '@core/theme';
 
 interface SheetModalProps {
@@ -23,7 +24,10 @@ interface SheetModalProps {
     /** `blur` frosts the content behind the sheet; `dim` is a plain scrim. */
     backdrop?: 'dim' | 'blur';
     blurIntensity?: number;
-    /** Lifts the sheet above the keyboard. For sheets containing inputs. */
+    /**
+     * Lifts the sheet above the keyboard (default). A KeyboardAwareScroll inside the sheet
+     * takes this over automatically, so only set false for a sheet that must stay put.
+     */
     avoidKeyboard?: boolean;
     /** Set false for a sheet that must be dismissed explicitly. */
     dismissOnBackdropPress?: boolean;
@@ -52,7 +56,7 @@ const SheetModal: React.FC<SheetModalProps> = ({
     children,
     backdrop = 'dim',
     blurIntensity = 30,
-    avoidKeyboard = false,
+    avoidKeyboard = true,
     dismissOnBackdropPress = true,
     sheetStyle,
 }) => {
@@ -63,31 +67,26 @@ const SheetModal: React.FC<SheetModalProps> = ({
     const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
 
     /**
-     * iOS only, and deliberately not KeyboardAvoidingView.
+     * Deliberately not KeyboardAvoidingView: KAV measures its own frame to decide how much
+     * padding to add, and inside a Modal that measurement is off by the safe-area inset — it
+     * left a permanent strip of scrim below the sheet even with the keyboard closed. The
+     * sheet is anchored to the bottom of the screen, so padding it by the keyboard's height,
+     * read from the keyboard itself, is exact.
      *
-     * KAV measures its own frame to decide how much padding to add, and inside a Modal
-     * that measurement is off by the safe-area inset — it left a permanent strip of
-     * scrim below the sheet even with the keyboard closed. Reading the keyboard frame
-     * directly is exact, and costs one listener.
-     *
-     * Android needs none of this: the window is resized for the keyboard by the
-     * system, so adding padding here would double-count it.
+     * Both platforms need this. Android is edge-to-edge, so the system no longer resizes the
+     * window (or a Modal's window) for the keyboard.
      */
-    const [keyboardInset, setKeyboardInset] = useState(0);
-
-    useEffect(() => {
-        if (!avoidKeyboard || Platform.OS !== 'ios') return;
-
-        const show = Keyboard.addListener('keyboardWillShow', (event) =>
-            setKeyboardInset(event.endCoordinates.height)
-        );
-        const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardInset(0));
-
-        return () => {
-            show.remove();
-            hide.remove();
-        };
-    }, [avoidKeyboard]);
+    const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+    const [scrollClaims, setScrollClaims] = useState(0);
+    const claimKeyboard = useCallback(() => {
+        setScrollClaims((n) => n + 1);
+        return () => setScrollClaims((n) => n - 1);
+    }, []);
+    const liftForKeyboard = avoidKeyboard && scrollClaims === 0;
+    // `height` runs from 0 to minus the keyboard height, frame by frame with the keyboard.
+    const keyboardPadding = useAnimatedStyle(() => ({
+        paddingBottom: liftForKeyboard ? Math.max(0, -keyboardHeight.value) : 0,
+    }));
 
     // Falls back to the screen height until the sheet has been measured, so the first
     // frame starts fully offscreen rather than popping in from halfway.
@@ -124,10 +123,7 @@ const SheetModal: React.FC<SheetModalProps> = ({
     });
 
     const anchor = (
-        <View
-            style={[styles.anchor, keyboardInset > 0 && { paddingBottom: keyboardInset }]}
-            pointerEvents="box-none"
-        >
+        <Reanimated.View style={[styles.anchor, keyboardPadding]} pointerEvents="box-none">
             <Animated.View
                 style={[styles.sheet, sheetStyle, { transform: [{ translateY }] }]}
                 onLayout={(event) => {
@@ -141,9 +137,11 @@ const SheetModal: React.FC<SheetModalProps> = ({
                     }
                 }}
             >
-                {children}
+                <SheetKeyboardContext.Provider value={claimKeyboard}>
+                    {children}
+                </SheetKeyboardContext.Provider>
             </Animated.View>
-        </View>
+        </Reanimated.View>
     );
 
     return (

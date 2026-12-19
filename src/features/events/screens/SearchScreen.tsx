@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { FlatList, StatusBar, StyleSheet, Text, View, RefreshControl, Alert, TouchableOpacity } from "react-native";
+import { renderKeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { SafeAreaView } from "react-native-safe-area-context";
 
 import SearchBar from "../components/SearchBar";
@@ -120,6 +121,7 @@ export default function SearchScreen() {
 
                 <FlatList
                     data={filteredEvents}
+                    renderScrollComponent={renderKeyboardAwareScroll}
                     keyExtractor={(item) => item.id}
                     showsVerticalScrollIndicator={false}
                     contentContainerStyle={styles.listContent}

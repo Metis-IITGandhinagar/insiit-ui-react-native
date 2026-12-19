@@ -9,11 +9,9 @@ import {
     ActivityIndicator,
     Alert,
     Modal,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
     Image,
 } from 'react-native';
+import { KeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { Plus, Trash2, Edit2, RefreshCw, Megaphone, X, ImagePlus } from 'lucide-react-native';
 import { pickImagesAsBase64 } from '@/shared/media/pickImages';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -362,10 +360,7 @@ export const AnnouncementManagementScreen: React.FC = () => {
                     presentationStyle="pageSheet"
                     onRequestClose={handleCloseModal}
                 >
-                    <KeyboardAvoidingView
-                        style={[styles.modalContainer, { backgroundColor: colors.background }]}
-                        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-                    >
+                    <View style={[styles.modalContainer, { backgroundColor: colors.background }]}>
                         <View
                             style={[
                                 styles.modalHeader,
@@ -395,7 +390,7 @@ export const AnnouncementManagementScreen: React.FC = () => {
                             </TouchableOpacity>
                         </View>
 
-                        <ScrollView contentContainerStyle={{ padding: spacing.lg }}>
+                        <KeyboardAwareScroll contentContainerStyle={{ padding: spacing.lg }}>
                             <TextInput
                                 style={[
                                     styles.input,
@@ -455,8 +450,8 @@ export const AnnouncementManagementScreen: React.FC = () => {
                                     </Text>
                                 </TouchableOpacity>
                             )}
-                        </ScrollView>
-                    </KeyboardAvoidingView>
+                        </KeyboardAwareScroll>
+                    </View>
                 </Modal>
             </View>
         </PermissionGate>

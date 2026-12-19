@@ -4,12 +4,12 @@ import {
     Text,
     StyleSheet,
     TouchableOpacity,
-    ScrollView,
     Image,
     TextInput,
     ActivityIndicator,
     Alert,
 } from "react-native";
+import { KeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 
 import { Ionicons } from "@expo/vector-icons";
 import { useTheme } from "@/core/theme";
@@ -159,7 +159,7 @@ const LostFoundDetailModal = ({
                         />
                     </TouchableOpacity>
 
-                    <ScrollView
+                    <KeyboardAwareScroll
                         style={styles.scrollView}
                         contentContainerStyle={styles.body}
                         showsVerticalScrollIndicator={true}
@@ -381,7 +381,7 @@ const LostFoundDetailModal = ({
                                 </TouchableOpacity>
                             </>
                         )}
-                    </ScrollView>
+                    </KeyboardAwareScroll>
                 </View>
         </SheetModal>
 

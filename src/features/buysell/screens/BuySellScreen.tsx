@@ -12,6 +12,7 @@ import {
     TouchableOpacity,
     View,
 } from 'react-native';
+import { KeyboardAwareScroll } from '@/shared/components/KeyboardAware';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ImagePlus, Pencil, ShoppingBag, Trash2, X } from 'lucide-react-native';
 
@@ -383,13 +384,12 @@ export default function BuySellScreen() {
             <SheetModal
                 visible={sheet !== null}
                 onClose={closeSheet}
-                avoidKeyboard
                 dismissOnBackdropPress={false}
                 sheetStyle={styles.modalSheet}
             >
                 <View style={styles.modalCard}>
                         <SafeAreaView edges={['bottom']} style={styles.modalSafeArea}>
-                            <ScrollView
+                            <KeyboardAwareScroll
                                 keyboardShouldPersistTaps="handled"
                                 showsVerticalScrollIndicator={false}
                                 contentContainerStyle={{ gap: spacing.xs, paddingBottom: spacing.sm }}
@@ -515,7 +515,7 @@ export default function BuySellScreen() {
                                                     : 'List item'}
                                     </Text>
                                 </TouchableOpacity>
-                            </ScrollView>
+                            </KeyboardAwareScroll>
                         </SafeAreaView>
                 </View>
             </SheetModal>
